@@ -37,24 +37,8 @@ function ChapterTitle({ num, children }) {
   )
 }
 
-function PhotoPanel() {
-  const [failed, setFailed] = useState(false)
-  if (!profile.photo || failed) {
-    return (
-      <div className="panel panel-sfx halftone" aria-hidden="true">
-        <span className="sfx sfx-jp">ドン!</span>
-      </div>
-    )
-  }
-  return (
-    <div className="panel panel-sfx panel-photo halftone">
-      <img src={profile.photo} alt={`Portrait of ${profile.name}`} onError={() => setFailed(true)} />
-      <span className="sfx sfx-photo" aria-hidden="true">ドン!</span>
-    </div>
-  )
-}
-
 function Hero() {
+  const [photoOk, setPhotoOk] = useState(Boolean(profile.photo))
   return (
     <section className="hero container" id="top">
       <div className="page">
@@ -73,10 +57,22 @@ function Hero() {
             </a>
           </div>
         </div>
-        <PhotoPanel />
-        <div className="panel panel-sfx2 halftone-pop" aria-hidden="true">
-          <span className="sfx sfx-en">CODE!</span>
-        </div>
+        {photoOk ? (
+          <div className="panel panel-photo">
+            <img src={profile.photo} alt={`Portrait of ${profile.name}`} onError={() => setPhotoOk(false)} />
+            <span className="sfx sfx-photo-jp" aria-hidden="true">ドン!</span>
+            <span className="sticker" aria-hidden="true">CODE!</span>
+          </div>
+        ) : (
+          <>
+            <div className="panel panel-sfx halftone" aria-hidden="true">
+              <span className="sfx sfx-jp">ドン!</span>
+            </div>
+            <div className="panel panel-sfx2 halftone-pop" aria-hidden="true">
+              <span className="sfx sfx-en">CODE!</span>
+            </div>
+          </>
+        )}
       </div>
     </section>
   )
