@@ -1,4 +1,5 @@
-import { profile, skills, projects } from './data.js'
+import { useState } from 'react'
+import { profile, techStack, softSkills, projects } from './data.js'
 
 const Arrow = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -18,6 +19,7 @@ function Nav() {
         </a>
         <nav className="nav-links">
           <a href="#projects">Projects</a>
+          <a href="#stack">Stack</a>
           <a href="#about">About</a>
           <a href="#contact">Contact</a>
         </nav>
@@ -35,6 +37,23 @@ function ChapterTitle({ num, children }) {
   )
 }
 
+function PhotoPanel() {
+  const [failed, setFailed] = useState(false)
+  if (!profile.photo || failed) {
+    return (
+      <div className="panel panel-sfx halftone" aria-hidden="true">
+        <span className="sfx sfx-jp">ドン!</span>
+      </div>
+    )
+  }
+  return (
+    <div className="panel panel-sfx panel-photo halftone">
+      <img src={profile.photo} alt={`Portrait of ${profile.name}`} onError={() => setFailed(true)} />
+      <span className="sfx sfx-photo" aria-hidden="true">ドン!</span>
+    </div>
+  )
+}
+
 function Hero() {
   return (
     <section className="hero container" id="top">
@@ -42,20 +61,19 @@ function Hero() {
         <div className="panel panel-main speed-lines">
           <p className="caption-box">Chapter 01 · {profile.role}</p>
           <div className="bubble bubble-hero">
-            Hi! I'm <strong>{profile.name}</strong>!
+            Hi! I'm <strong>{profile.shortName || profile.name}</strong>!
           </div>
-          <h1 className="title">{profile.name}</h1>
+          <h1 className="title">{profile.shortName || profile.name}</h1>
+          <p className="fullname">{profile.name}</p>
           <p className="narration">{profile.tagline}</p>
           <div className="actions">
-            <a className="btn btn-primary" href="#projects">See my work</a>
+            <a className="btn btn-primary" href="#projects">See my capstone</a>
             <a className="btn" href={profile.github} target="_blank" rel="noreferrer">
               GitHub <Arrow />
             </a>
           </div>
         </div>
-        <div className="panel panel-sfx halftone" aria-hidden="true">
-          <span className="sfx sfx-jp">ドン!</span>
-        </div>
+        <PhotoPanel />
         <div className="panel panel-sfx2 halftone-pop" aria-hidden="true">
           <span className="sfx sfx-en">CODE!</span>
         </div>
@@ -106,6 +124,63 @@ function PhotoStrip() {
   )
 }
 
+function LmsScreen() {
+  // Decorative manga-style mock of the LMS dashboard.
+  return (
+    <div className="lms-wrap" aria-hidden="true">
+      <div className="lms">
+        <div className="lms-bar">
+          <i /><i /><i />
+          <span>CITE LMS</span>
+        </div>
+        <div className="lms-body">
+          <div className="lms-side">
+            {[0, 1, 2, 3, 4].map((i) => <b key={i} className={i === 1 ? 'on' : ''} />)}
+          </div>
+          <div className="lms-main">
+            <div className="lms-stats">
+              <div className="st s1"><em>Classes</em><strong>12</strong></div>
+              <div className="st s2"><em>Quizzes</em><strong>48</strong></div>
+              <div className="st s3"><em>Avg</em><strong>92</strong></div>
+            </div>
+            <div className="lms-chart">
+              {[45, 70, 55, 88, 64, 95].map((h, i) => <span key={i} style={{ height: `${h}%` }} />)}
+            </div>
+            <div className="lms-quiz">
+              <em>AI Quiz · Q1</em>
+              <p className="opt ok">✓ Correct answer</p>
+              <p className="opt" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function FeaturedVisual({ p }) {
+  const href = p.demo || p.code
+  const inner =
+    p.visual === 'lms' ? (
+      <>
+        <span className="sfx sfx-flash" aria-hidden="true">合格!</span>
+        <LmsScreen />
+      </>
+    ) : (
+      <>
+        <span className="sfx sfx-flash" aria-hidden="true">パシャ!</span>
+        <PhotoStrip />
+      </>
+    )
+  return href ? (
+    <a className="featured-visual speed-lines" href={href} target="_blank" rel="noreferrer" aria-label={`Open ${p.title}`}>
+      {inner}
+    </a>
+  ) : (
+    <div className="featured-visual speed-lines">{inner}</div>
+  )
+}
+
 function Projects() {
   const featured = projects.filter((p) => p.featured)
   const rest = projects.filter((p) => !p.featured)
@@ -113,24 +188,35 @@ function Projects() {
     <section className="section container" id="projects">
       <ChapterTitle num={2}>Projects</ChapterTitle>
       {featured.map((p) => (
-        <article className="panel featured" key={p.title}>
+        <article className={`panel featured ${p.capstone ? 'capstone' : ''}`} key={p.title}>
+          {p.capstone && (
+            <div className="capstone-banner">
+              <span className="sfx">★ Capstone Project ★</span>
+            </div>
+          )}
           <div className="featured-body">
-            <p className="caption-box">★ Featured</p>
+            <p className="caption-box">{p.capstone ? 'Main Arc' : '★ Featured'}</p>
             <h3>{p.title}</h3>
+            {p.subtitle && <p className="subtitle">{p.subtitle}</p>}
             <p className="narration">{p.description}</p>
+            {p.highlights && (
+              <ul className="highlights">
+                {p.highlights.map((h) => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ul>
+            )}
             <Tags tags={p.tags} />
             <Links p={p} />
+            {p.note && <p className="note">{p.note}</p>}
           </div>
-          <a className="featured-visual speed-lines" href={p.demo || p.code} target="_blank" rel="noreferrer" aria-label={`Open ${p.title}`}>
-            <span className="sfx sfx-flash" aria-hidden="true">パシャ!</span>
-            <PhotoStrip />
-          </a>
+          <FeaturedVisual p={p} />
         </article>
       ))}
       <div className="grid">
         {rest.map((p, i) => (
           <article className="panel card" key={p.title}>
-            <span className="ep">Ep. {pad(i + 2)}</span>
+            <span className="ep">Ep. {pad(i + featured.length + 1)}</span>
             <h3>{p.title}</h3>
             <p>{p.description}</p>
             <Tags tags={p.tags} />
@@ -142,10 +228,46 @@ function Projects() {
   )
 }
 
+const DEVICON = 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/'
+
+function TechStack() {
+  return (
+    <section className="section container" id="stack">
+      <ChapterTitle num={3}>Tech stack</ChapterTitle>
+      <div className="stack">
+        {techStack.map((g) => (
+          <div key={g.group} className="panel stack-group">
+            <h4>{g.group}</h4>
+            <ul className="stack-items">
+              {g.items.map((t) => (
+                <li key={t.name} className="tech">
+                  <span className="tech-icon">
+                    {t.icon ? (
+                      <img src={`${DEVICON}${t.icon}.svg`} alt="" loading="lazy" width="30" height="30" />
+                    ) : (
+                      <b>{t.mono}</b>
+                    )}
+                  </span>
+                  <span className="tech-name">{t.name}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="soft-skills">
+        <span className="caption-box">Also skilled in</span>
+        <Tags tags={softSkills} />
+      </div>
+    </section>
+  )
+}
+
 function About() {
+  const edu = profile.education
   return (
     <section className="section container" id="about">
-      <ChapterTitle num={3}>About me</ChapterTitle>
+      <ChapterTitle num={4}>About me</ChapterTitle>
       <div className="about">
         <div className="panel about-story halftone-soft">
           {profile.about.map((para, i) => (
@@ -153,13 +275,30 @@ function About() {
           ))}
           {profile.location && <p className="bubble bubble-small">I'm based in {profile.location}!</p>}
         </div>
-        <div className="skills">
-          {skills.map((s) => (
-            <div key={s.group} className="panel skill-group">
-              <h4>{s.group}</h4>
-              <Tags tags={s.items} />
-            </div>
-          ))}
+        <div className="side-col">
+          <div className="panel info-panel">
+            <span className="sfx sfx-corner" aria-hidden="true">学!</span>
+            <h4>Education</h4>
+            <p className="edu-degree">{edu.degree}</p>
+            <p className="edu-school">{edu.school}</p>
+            <p className="edu-detail">{edu.detail}</p>
+            <Tags tags={edu.coursework} />
+          </div>
+          <div className="panel info-panel">
+            <h4>Leadership & activities</h4>
+            <ul className="timeline">
+              {profile.experience.map((e) => (
+                <li key={e}><strong>{e}</strong></li>
+              ))}
+              {profile.activities.map((a) => (
+                <li key={a.role + a.org}>
+                  <strong>{a.role}</strong>
+                  <span>{a.org}</span>
+                  <em>{a.years}</em>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </section>
@@ -175,7 +314,7 @@ function Contact() {
   ].filter(Boolean)
   return (
     <section className="section container" id="contact">
-      <ChapterTitle num={4}>Get in touch</ChapterTitle>
+      <ChapterTitle num={5}>Get in touch</ChapterTitle>
       <div className="panel contact speed-lines">
         <div className="bubble bubble-big">
           Got a project in mind or just want to say hi? Let's build something together!
@@ -199,6 +338,7 @@ export default function App() {
       <main>
         <Hero />
         <Projects />
+        <TechStack />
         <About />
         <Contact />
       </main>
