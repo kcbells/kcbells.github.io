@@ -1,4 +1,41 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+
+// Fade sections in as they scroll into view, and highlight the matching nav link.
+function useScrollEffects() {
+  const [active, setActive] = useState('')
+  useEffect(() => {
+    const root = document.documentElement
+    const targets = document.querySelectorAll('.section > *, .hero .panel')
+    if (!('IntersectionObserver' in window)) return
+    targets.forEach((el) => el.classList.add('reveal'))
+    root.classList.add('reveal-ready')
+    const revealer = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add('in')
+            revealer.unobserve(e.target)
+          }
+        }),
+      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' },
+    )
+    targets.forEach((el) => revealer.observe(el))
+
+    const spy = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (e.isIntersecting) setActive(e.target.id)
+        }),
+      { rootMargin: '-45% 0px -50% 0px' },
+    )
+    document.querySelectorAll('section[id]').forEach((s) => spy.observe(s))
+    return () => {
+      revealer.disconnect()
+      spy.disconnect()
+    }
+  }, [])
+  return active
+}
 import { profile, techStack, softSkills, projects } from './data.js'
 
 const Arrow = () => (
@@ -9,7 +46,12 @@ const Arrow = () => (
 
 const pad = (n) => String(n).padStart(2, '0')
 
-function Nav() {
+function Nav({ active }) {
+  const link = (id, label) => (
+    <a href={`#${id}`} className={active === id ? 'active' : ''}>
+      {label}
+    </a>
+  )
   return (
     <header className="nav">
       <div className="container nav-inner">
@@ -18,10 +60,10 @@ function Nav() {
           <span className="brand-name">{profile.name}</span>
         </a>
         <nav className="nav-links">
-          <a href="#projects">Projects</a>
-          <a href="#stack">Stack</a>
-          <a href="#about">About</a>
-          <a href="#contact">Contact</a>
+          {link('projects', 'Projects')}
+          {link('stack', 'Stack')}
+          {link('about', 'About')}
+          {link('contact', 'Contact')}
         </nav>
       </div>
     </header>
@@ -239,7 +281,7 @@ function TechStack() {
                 <li key={t.name} className="tech">
                   <span className="tech-icon">
                     {t.icon ? (
-                      <img src={`${DEVICON}${t.icon}.svg`} alt="" loading="lazy" width="30" height="30" />
+                      <img src={`${DEVICON}${t.icon}.svg`} alt="" loading="lazy" width="28" height="28" className={t.invert ? 'invert' : undefined} />
                     ) : (
                       <b>{t.mono}</b>
                     )}
@@ -328,9 +370,10 @@ function Contact() {
 }
 
 export default function App() {
+  const active = useScrollEffects()
   return (
     <>
-      <Nav />
+      <Nav active={active} />
       <main>
         <Hero />
         <Projects />
