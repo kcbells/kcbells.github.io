@@ -376,32 +376,22 @@ p { margin: 0 0 1em; }
   font-family: 'Bangers', Impact, sans-serif; letter-spacing: 0.1em; font-size: 15px;
   color: var(--sfx); margin-bottom: 8px;
 }
-.card h3 { font-family: 'Bangers', Impact, sans-serif; font-weight: 400; font-size: 28px; letter-spacing: 0.04em; margin-bottom: 10px; }
-.card p { color: var(--muted); font-size: 15px; flex: 1; }
+.card > h3 { font-family: 'Bangers', Impact, sans-serif; font-weight: 400; font-size: 28px; letter-spacing: 0.04em; margin-bottom: 10px; }
+.card > p { color: var(--muted); font-size: 15px; flex: 1; }
 
-/* project screenshot inside a card */
-.card.has-shot {
+/* project card with a live, clickable demo */
+.card.has-demo {
   grid-column: 1 / -1; transform: none;
-  display: grid; grid-template-columns: 1.55fr 1fr; column-gap: 32px; align-content: center;
+  display: grid; grid-template-columns: 1.9fr 1fr; column-gap: 32px; align-items: center;
 }
-.card.has-shot > :not(.shot) { grid-column: 2; }
-.card.has-shot h3 { font-size: 34px; }
-.shot {
-  grid-column: 1; grid-row: 1 / span 6; align-self: center;
-  display: block; position: relative;
-  border: 3px solid #000; box-shadow: 5px 5px 0 #000;
-  background: #fff; overflow: hidden;
-  transition: transform 0.2s;
-}
-.shot img { display: block; width: 100%; height: auto; }
-.shot::after {           /* light screentone so it sits in the manga page */
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(rgb(109 40 217 / 0.12) 1px, transparent 1.4px) 0 0/5px 5px;
-}
-.shot:hover { transform: translate(-2px, -2px) rotate(-0.5deg); }
-@media (max-width: 760px) {
-  .card.has-shot { grid-column: auto; display: flex; }
-  .shot { margin-bottom: 18px; }
+.card.has-demo:hover { transform: none; }
+.card.has-demo > :not(.demo-slot) { grid-column: 2; }
+.card.has-demo h3 { font-size: 34px; }
+.demo-slot { grid-column: 1; grid-row: 1 / span 6; min-width: 0; }
+@media (max-width: 1000px) {
+  .card.has-demo { display: flex; align-items: stretch; }
+  .card.has-demo > .ep, .card.has-demo > .card-links, .card.has-demo > .tags { align-self: flex-start; }
+  .demo-slot { margin-bottom: 22px; }
 }
 
 .tags { list-style: none; padding: 0; margin: 0 0 20px; display: flex; flex-wrap: wrap; gap: 8px; }

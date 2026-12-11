@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import TrackerDemo from './TrackerDemo.jsx'
 import { profile, techStack, softSkills, projects } from './data.js'
 
 const Arrow = () => (
@@ -211,11 +212,11 @@ function Projects() {
       ))}
       <div className="grid">
         {rest.map((p, i) => (
-          <article className={`panel card ${p.image ? 'has-shot' : ''}`} key={p.title}>
-            {p.image && (
-              <a className="shot" href={p.demo || p.code} target="_blank" rel="noreferrer" aria-label={`Open ${p.title}`}>
-                <img src={p.image} alt={`Screenshot of ${p.title}`} loading="lazy" />
-              </a>
+          <article className={`panel card ${p.interactive ? 'has-demo' : ''}`} key={p.title}>
+            {p.interactive === 'tracker' && (
+              <div className="demo-slot">
+                <TrackerDemo liveUrl={p.demo} />
+              </div>
             )}
             <span className="ep">Ep. {pad(i + featured.length + 1)}</span>
             <h3>{p.title}</h3>
