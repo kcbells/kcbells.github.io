@@ -145,6 +145,7 @@ export const projects = [
   },
   {
     title: 'Group Task Tracker',
+    image: '/projects/group-task-tracker.jpg', // screenshot shown on the card
     description:
       'An installable app for student groups to assign tasks, track deadlines and chat — with email alerts (Gmail SMTP), @mentions, video meetings over WebRTC and a responsive layout.',
     tags: ['PHP', 'MySQL', 'JavaScript', 'PWA', 'WebRTC'],
