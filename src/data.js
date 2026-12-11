@@ -118,6 +118,7 @@ export const projects = [
     capstone: true,
     featured: true,
     visual: 'lms',
+    interactive: 'lms', // shows the clickable LMS demo (src/LmsDemo.jsx) in the capstone panel
     description:
       'An installable learning management system for PHINMA Cagayan de Oro College’s College of Information Technology (CITE). Admins, deans, program heads, instructors and students each get their own role-based portal for running classes end to end.',
     highlights: [

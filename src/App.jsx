@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import TrackerDemo from './TrackerDemo.jsx'
+import LmsDemo from './LmsDemo.jsx'
 import { profile, techStack, softSkills, projects } from './data.js'
 
 const Arrow = () => (
@@ -184,7 +185,39 @@ function Projects() {
   return (
     <section className="section container" id="projects">
       <ChapterTitle num={2}>Projects</ChapterTitle>
-      {featured.map((p) => (
+      {featured.map((p) =>
+        p.interactive === 'lms' ? (
+          <article className="panel featured capstone has-live" key={p.title}>
+            <div className="capstone-banner">
+              <span className="sfx">★ Capstone Project ★</span>
+            </div>
+            <div className="featured-body capstone-body">
+              <div className="cb-intro">
+                <p className="caption-box">Main Arc</p>
+                <h3>{p.title}</h3>
+                {p.subtitle && <p className="subtitle">{p.subtitle}</p>}
+                <p className="narration">{p.description}</p>
+                <Tags tags={p.tags} />
+                <Links p={p} />
+                {p.note && <p className="note">{p.note}</p>}
+              </div>
+              {p.highlights && (
+                <ul className="highlights">
+                  {p.highlights.map((h) => (
+                    <li key={h}>{h}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="capstone-demo">
+              <p className="demo-callout">
+                <span className="sfx" aria-hidden="true">合格!</span>
+                Try it below: generate an AI quiz as an instructor, take it as a student, then see your score in the gradebook.
+              </p>
+              <LmsDemo liveUrl={p.demo} />
+            </div>
+          </article>
+        ) : (
         <article className={`panel featured ${p.capstone ? 'capstone' : ''}`} key={p.title}>
           {p.capstone && (
             <div className="capstone-banner">
@@ -209,7 +242,8 @@ function Projects() {
           </div>
           <FeaturedVisual p={p} />
         </article>
-      ))}
+        ),
+      )}
       <div className="grid">
         {rest.map((p, i) => (
           <article className={`panel card ${p.interactive ? 'has-demo' : ''}`} key={p.title}>
