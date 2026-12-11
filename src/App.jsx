@@ -212,7 +212,7 @@ function Projects() {
             <div className="capstone-demo">
               <p className="demo-callout">
                 <span className="sfx" aria-hidden="true">合格!</span>
-                Try it below: generate an AI quiz as an instructor, take it as a student, then see your score in the gradebook.
+                Try it below: sign in as <b>Admin</b> to manage users, roles and departments, or as <b>Instructor</b> to generate an AI quiz, then take it as a <b>Student</b>.
               </p>
               <LmsDemo liveUrl={p.demo} />
             </div>

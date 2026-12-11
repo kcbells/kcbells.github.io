@@ -3,6 +3,7 @@ import './lms-demo.css'
 import {
   SUBJECTS, SECTIONS, STUDENTS, YOU, BANK, TYPE_LABEL,
   seedQuizzes, seedScores, seedTodos, seedAnnouncements,
+  DEMO_ACCOUNTS, DEPARTMENTS, ROLES, ROLE_LABEL, PERMISSIONS, seedMatrix, seedUsers, IMPORT_BATCH,
 } from './lmsData.js'
 
 // Interactive demo of the CITE LMS capstone (Phinmaed Learning).
@@ -32,6 +33,10 @@ const ICONS = {
   ai: <path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" />,
   grade: <path d="M4 4h16v16H4zM4 10h16M10 4v16" />,
   quiz: <path d="M9 4h6l1 2h3v14H5V6h3zM9 12l2 2 4-4" />,
+  users: <path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M17 11a2.5 2.5 0 1 0 0-5M21 20a5 5 0 0 0-4-4.9" />,
+  shield: <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4" />,
+  building: <path d="M4 21V5l8-3 8 3v16M9 21v-5h6v5M8 8h2M14 8h2M8 12h2M14 12h2" />,
+  logout: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />,
 }
 const Ic = ({ d }) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
@@ -39,8 +44,33 @@ const Ic = ({ d }) => (
 
 const STEPS = ['Configure', 'Content', 'Settings', 'Review']
 
+const NAV = {
+  admin: [
+    ['a-dash', 'Dashboard', ICONS.home],
+    ['a-users', 'Users', ICONS.users],
+    ['a-rbac', 'Roles & Permissions', ICONS.shield],
+    ['a-depts', 'Departments', ICONS.building],
+  ],
+  instructor: [
+    ['home', 'Home', ICONS.home],
+    ['ai', 'AI Quiz Generator', ICONS.ai],
+    ['grades', 'Gradebook', ICONS.grade],
+  ],
+  student: [['take', 'My Quizzes', ICONS.quiz]],
+}
+const HOME_VIEW = { admin: 'a-dash', instructor: 'home', student: 'take' }
+const TITLES = {
+  'a-dash': 'Admin Dashboard', 'a-users': 'User Management', 'a-rbac': 'Roles & Permissions', 'a-depts': 'Departments & Programs',
+  home: 'Dashboard', ai: 'AI Quiz Generator', grades: 'Gradebook', take: 'My Quizzes',
+}
+
 export default function LmsDemo({ liveUrl }) {
+  const [session, setSession] = useState(null) // null = login screen
   const [view, setView] = useState('home')
+  const [users, setUsers] = useState(seedUsers)
+  const [matrix, setMatrix] = useState(seedMatrix)
+  const [depts, setDepts] = useState(() => DEPARTMENTS.map((d) => ({ ...d, programs: [...d.programs] })))
+  const [activity, setActivity] = useState([{ id: 1, text: 'Semester “1st Semester 2026–2027” activated', when: 'Today' }])
   const [quizzes, setQuizzes] = useState(seedQuizzes)
   const [scores, setScores] = useState(seedScores)
   const [todos, setTodos] = useState(seedTodos)
@@ -56,9 +86,26 @@ export default function LmsDemo({ liveUrl }) {
   }, [toast])
 
   const reset = () => {
-    setView('home'); setQuizzes(seedQuizzes()); setScores(seedScores()); setTodos(seedTodos())
-    setPosts(seedAnnouncements()); setPreset(null); setTakeId(null); setToast('Demo reset')
+    setSession(null); setView('home'); setQuizzes(seedQuizzes()); setScores(seedScores()); setTodos(seedTodos())
+    setPosts(seedAnnouncements()); setPreset(null); setTakeId(null)
+    setUsers(seedUsers()); setMatrix(seedMatrix()); setDepts(DEPARTMENTS.map((d) => ({ ...d, programs: [...d.programs] })))
+    setActivity([{ id: 1, text: 'Semester “1st Semester 2026–2027” activated', when: 'Today' }])
+    setToast('Demo reset')
   }
+
+  const login = (account) => {
+    setSession(account)
+    setView(HOME_VIEW[account.role])
+    setTakeId(null)
+    setToast(`Signed in as ${account.name}`)
+  }
+  const switchTo = (role, nextView, extra) => {
+    const acct = DEMO_ACCOUNTS.find((a) => a.role === role)
+    setSession(acct)
+    setView(nextView || HOME_VIEW[role])
+    if (extra) extra()
+  }
+  const log = (text) => setActivity((a) => [{ id: Date.now() + Math.random(), text, when: 'Just now' }, ...a].slice(0, 6))
 
   const publish = (quiz) => {
     setQuizzes((qs) => [...qs, quiz])
@@ -66,11 +113,8 @@ export default function LmsDemo({ liveUrl }) {
     setToast(`“${quiz.title}” published to students`)
   }
 
-  const nav = [
-    ['home', 'Home', ICONS.home],
-    ['ai', 'AI Quiz Generator', ICONS.ai],
-    ['grades', 'Gradebook', ICONS.grade],
-  ]
+  const role = session?.role
+  const initials = session ? session.name.split(' ').map((p) => p[0]).join('') : ''
 
   return (
     <div className="ld-window">
@@ -82,31 +126,42 @@ export default function LmsDemo({ liveUrl }) {
         {liveUrl && <a className="ld-chip-btn ld-live" href={liveUrl} target="_blank" rel="noreferrer">Open real system ↗</a>}
       </div>
 
+      {!session && (
+        <div className="ld ld-login-wrap">
+          <Login onLogin={login} />
+          {toast && <div className="ld-toast" role="status">{toast}</div>}
+        </div>
+      )}
+
+      {session && (
       <div className="ld">
         <aside className="ld-side">
           <div className="ld-brand">
             <span className="ld-seal">C</span>
             <div><strong>Phinmaed</strong><span>Learning · CITE</span></div>
           </div>
-          <p className="ld-side-label">Instructor</p>
-          {nav.map(([id, label, d]) => (
+          <p className="ld-side-label">{ROLE_LABEL[role]}</p>
+          {NAV[role].map(([id, label, d]) => (
             <button type="button" key={id} className={`ld-nav ${view === id ? 'on' : ''}`} onClick={() => { setView(id); setTakeId(null) }}>
               <Ic d={d} /> <span>{label}</span>
             </button>
           ))}
-          <p className="ld-side-label">Student view</p>
-          <button type="button" className={`ld-nav ${view === 'take' ? 'on' : ''}`} onClick={() => { setView('take'); setTakeId(null) }}>
-            <Ic d={ICONS.quiz} /> <span>Take a Quiz</span>
+          <button type="button" className="ld-nav ld-logout" onClick={() => { setSession(null); setToast('Signed out') }}>
+            <Ic d={ICONS.logout} /> <span>Log out</span>
           </button>
         </aside>
 
         <div className="ld-main">
           <header className="ld-top">
-            <h5>{{ home: 'Dashboard', ai: 'AI Quiz Generator', grades: 'Gradebook', take: 'My Quizzes' }[view]}</h5>
-            <span className="ld-user"><b>{view === 'take' ? 'DS' : 'IN'}</b>{view === 'take' ? 'Demo Student' : 'Instructor'}</span>
+            <h5>{TITLES[view]}</h5>
+            <span className="ld-user"><b>{initials}</b><span className="ld-user-name">{session.name}<em>{session.id}</em></span></span>
           </header>
 
           <div className="ld-body">
+            {view === 'a-dash' && <AdminDash users={users} depts={depts} quizzes={quizzes} activity={activity} go={setView} />}
+            {view === 'a-users' && <AdminUsers users={users} setUsers={setUsers} depts={depts} log={log} setToast={setToast} />}
+            {view === 'a-rbac' && <AdminRbac matrix={matrix} setMatrix={setMatrix} log={log} />}
+            {view === 'a-depts' && <AdminDepts depts={depts} setDepts={setDepts} users={users} log={log} setToast={setToast} />}
             {view === 'home' && (
               <Home
                 todos={todos} setTodos={setTodos} posts={posts} setPosts={setPosts}
@@ -119,7 +174,7 @@ export default function LmsDemo({ liveUrl }) {
                 key={preset || 'none'}
                 preset={preset}
                 onPublish={publish}
-                onTake={(id) => { setView('take'); setTakeId(id) }}
+                onTake={(id) => switchTo('student', 'take', () => setTakeId(id))}
                 onGrades={() => setView('grades')}
               />
             )}
@@ -129,15 +184,321 @@ export default function LmsDemo({ liveUrl }) {
                 quizzes={quizzes} takeId={takeId} setTakeId={setTakeId}
                 onSubmit={(qid, score) => {
                   setScores((s) => ({ ...s, [qid]: { ...(s[qid] || {}), [YOU]: score } }))
-                  setToast('Submitted — your score is in the Gradebook')
+                  setToast('Submitted — your instructor can see it in the Gradebook')
                 }}
-                onGrades={() => setView('grades')}
+                onGrades={() => switchTo('instructor', 'grades')}
               />
             )}
           </div>
           {toast && <div className="ld-toast" role="status">{toast}</div>}
         </div>
       </div>
+      )}
+    </div>
+  )
+}
+
+/* ───────── Login ───────── */
+function Login({ onLogin }) {
+  const [id, setId] = useState('')
+  const [pw, setPw] = useState('')
+  const [show, setShow] = useState(false)
+  const [err, setErr] = useState('')
+
+  const submit = (e) => {
+    e.preventDefault()
+    const acct = DEMO_ACCOUNTS.find((a) => a.id.toLowerCase() === id.trim().toLowerCase() && a.password === pw)
+    if (!acct) { setErr('Invalid ID number or password.'); return }
+    setErr('')
+    onLogin(acct)
+  }
+
+  return (
+    <div className="ld-login">
+      <span className="ld-circle c1" /><span className="ld-circle c2" /><span className="ld-circle c3" />
+      <form className="ld-login-card" onSubmit={submit}>
+        <span className="ld-seal big">C</span>
+        <h5>Welcome back</h5>
+        <p className="ld-muted">Sign in to Phinmaed Learning</p>
+        <label className={`ld-field ${err ? 'err' : ''}`}>ID Number
+          <input value={id} onChange={(e) => { setId(e.target.value); setErr('') }} placeholder="e.g. DEMO-ADMIN" autoComplete="off" />
+        </label>
+        <label className={`ld-field ${err ? 'err' : ''}`}>Password
+          <span className="ld-pw">
+            <input type={show ? 'text' : 'password'} value={pw} onChange={(e) => { setPw(e.target.value); setErr('') }} placeholder="Password" autoComplete="off" />
+            <button type="button" onClick={() => setShow((s) => !s)}>{show ? 'Hide' : 'Show'}</button>
+          </span>
+        </label>
+        {err && <p className="ld-error">{err}</p>}
+        <button type="submit" className="ld-btn wide">Sign in</button>
+
+        <div className="ld-demo-accts">
+          <p>Demo accounts <span>(password: demo1234)</span></p>
+          <div>
+            {DEMO_ACCOUNTS.map((a) => (
+              <button type="button" key={a.id} className={a.role === 'admin' ? 'primary' : ''} onClick={() => { setId(a.id); setPw(a.password); setErr('') }}>
+                {ROLE_LABEL[a.role]}
+              </button>
+            ))}
+          </div>
+          <small>Demo-only logins. They don’t exist on the real system.</small>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+/* ───────── Admin: dashboard ───────── */
+function AdminDash({ users, depts, quizzes, activity, go }) {
+  const count = (r) => users.filter((u) => u.role === r).length
+  const stats = [
+    ['Total Users', users.length, 'a-users'],
+    ['Students', count('student'), 'a-users'],
+    ['Instructors', count('instructor'), 'a-users'],
+    ['Departments', depts.length, 'a-depts'],
+    ['Programs', depts.reduce((n, d) => n + d.programs.length, 0), 'a-depts'],
+    ['Published Quizzes', quizzes.length, null],
+  ]
+  return (
+    <div className="ld-admin">
+      <p className="ld-greet">Welcome, Admin! 🛡️</p>
+      <div className="ld-stats">
+        {stats.map(([label, n, to]) => (
+          <button type="button" key={label} className="ld-stat" onClick={() => to && go(to)} disabled={!to}>
+            <b>{n}</b><span>{label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="ld-two">
+        <section className="ld-box">
+          <h6>Users by role</h6>
+          <ul className="ld-bars">
+            {ROLES.map((r) => {
+              const n = count(r)
+              return (
+                <li key={r}>
+                  <span>{ROLE_LABEL[r]}</span>
+                  <i><em style={{ width: `${users.length ? (n / users.length) * 100 : 0}%` }} /></i>
+                  <b>{n}</b>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+        <section className="ld-box">
+          <h6>Recent activity</h6>
+          <ul className="ld-posts">
+            {activity.map((a) => <li key={a.id}><p>{a.text}</p><span>{a.when}</span></li>)}
+          </ul>
+        </section>
+      </div>
+      <div className="ld-row ld-quick">
+        <button type="button" className="ld-btn sm" onClick={() => go('a-users')}>+ Add user</button>
+        <button type="button" className="ld-btn ghost sm" onClick={() => go('a-rbac')}>Edit permissions</button>
+        <button type="button" className="ld-btn ghost sm" onClick={() => go('a-depts')}>Manage programs</button>
+      </div>
+    </div>
+  )
+}
+
+/* ───────── Admin: users ───────── */
+function AdminUsers({ users, setUsers, depts, log, setToast }) {
+  const [q, setQ] = useState('')
+  const [roleF, setRoleF] = useState('all')
+  const [adding, setAdding] = useState(false)
+  const [form, setForm] = useState({ name: '', role: 'student', dept: 'CITE' })
+  const [formErr, setFormErr] = useState(false)
+  const [imported, setImported] = useState(false)
+
+  const shown = users.filter((u) =>
+    (roleF === 'all' || u.role === roleF) &&
+    (u.name.toLowerCase().includes(q.toLowerCase()) || u.id.toLowerCase().includes(q.toLowerCase())))
+
+  const nextId = (role) => {
+    const prefix = { admin: 'ADM', dean: 'DEAN', program_head: 'PH', instructor: 'INS' }[role]
+    if (!prefix) return `2026-${String(Math.floor(Math.random() * 90000) + 10000)}`
+    const n = users.filter((u) => u.id.startsWith(prefix)).length + 1
+    return `${prefix}-${String(n + 40).padStart(3, '0')}`
+  }
+
+  const add = (e) => {
+    e.preventDefault()
+    if (!form.name.trim()) { setFormErr(true); return }
+    const u = { id: nextId(form.role), name: form.name.trim(), role: form.role, dept: form.dept, active: true }
+    setUsers((us) => [u, ...us])
+    log(`Added ${ROLE_LABEL[u.role].toLowerCase()} ${u.name} (${u.id})`)
+    setToast(`${u.name} added`)
+    setForm({ name: '', role: 'student', dept: 'CITE' }); setAdding(false); setFormErr(false)
+  }
+
+  const importList = () => {
+    const batch = IMPORT_BATCH.map((name, i) => ({ id: `2026-${String(10450 + i)}`, name, role: 'student', dept: 'CITE', active: true }))
+    setUsers((us) => [...batch, ...us])
+    setImported(true)
+    log(`Imported ${batch.length} students from class-list.xlsx`)
+    setToast(`${batch.length} students imported from class-list.xlsx`)
+  }
+
+  const update = (id, patch, msg) => {
+    setUsers((us) => us.map((u) => (u.id === id ? { ...u, ...patch } : u)))
+    if (msg) log(msg)
+  }
+
+  return (
+    <div className="ld-users">
+      <div className="ld-row between">
+        <div className="ld-row">
+          <input className="ld-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or ID…" aria-label="Search users" />
+          <select className="ld-search" value={roleF} onChange={(e) => setRoleF(e.target.value)} aria-label="Filter by role">
+            <option value="all">All roles</option>
+            {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+          </select>
+        </div>
+        <div className="ld-row">
+          <button type="button" className="ld-btn ghost sm" disabled={imported} onClick={importList}>⬆ Import class list</button>
+          <button type="button" className="ld-btn sm" onClick={() => setAdding((a) => !a)}>{adding ? 'Close' : '+ Add user'}</button>
+        </div>
+      </div>
+
+      {adding && (
+        <form className="ld-addform" onSubmit={add}>
+          <label className={`ld-field ${formErr ? 'err' : ''}`}>Full name
+            <input autoFocus value={form.name} onChange={(e) => { setForm({ ...form, name: e.target.value }); setFormErr(false) }} placeholder="e.g. Juan Dela Cruz" />
+          </label>
+          <label className="ld-field">Role
+            <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+              {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+            </select>
+          </label>
+          <label className="ld-field">Department
+            <select value={form.dept} onChange={(e) => setForm({ ...form, dept: e.target.value })}>
+              {depts.map((d) => <option key={d.code} value={d.code}>{d.code}</option>)}
+            </select>
+          </label>
+          <button type="submit" className="ld-btn">Create account</button>
+        </form>
+      )}
+
+      <div className="ld-table-wrap">
+        <table className="ld-table">
+          <thead><tr><th>ID Number</th><th>Name</th><th>Role</th><th>Dept</th><th>Status</th><th /></tr></thead>
+          <tbody>
+            {shown.map((u) => (
+              <tr key={u.id} className={u.active ? '' : 'inactive'}>
+                <td><code>{u.id}</code></td>
+                <td>{u.name}</td>
+                <td>
+                  <select className="ld-cell-select" value={u.role} aria-label={`Role for ${u.name}`}
+                    onChange={(e) => update(u.id, { role: e.target.value }, `Changed ${u.name}’s role to ${ROLE_LABEL[e.target.value]}`)}>
+                    {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+                  </select>
+                </td>
+                <td>{u.dept}</td>
+                <td>
+                  <button type="button" className={`ld-status ${u.active ? 'on' : ''}`}
+                    onClick={() => update(u.id, { active: !u.active }, `${u.active ? 'Deactivated' : 'Activated'} ${u.name}`)}>
+                    {u.active ? 'Active' : 'Inactive'}
+                  </button>
+                </td>
+                <td>
+                  <button type="button" className="ld-x" aria-label={`Delete ${u.name}`}
+                    onClick={() => { setUsers((us) => us.filter((x) => x.id !== u.id)); log(`Deleted ${u.name}`) }}>×</button>
+                </td>
+              </tr>
+            ))}
+            {shown.length === 0 && <tr><td colSpan={6} className="ld-muted">No users match.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <p className="ld-muted ld-foot">{users.length} users · {users.filter((u) => u.active).length} active</p>
+    </div>
+  )
+}
+
+/* ───────── Admin: roles & permissions ───────── */
+function AdminRbac({ matrix, setMatrix, log }) {
+  const toggle = (role, perm) => {
+    if (role === 'admin') return
+    setMatrix((m) => ({ ...m, [role]: { ...m[role], [perm]: !m[role][perm] } }))
+    log(`${matrix[role][perm] ? 'Removed' : 'Granted'} “${perm}” ${matrix[role][perm] ? 'from' : 'to'} ${ROLE_LABEL[role]}`)
+  }
+  return (
+    <div className="ld-rbac">
+      <p className="ld-muted">Each role only sees what it’s allowed to. Click a cell to grant or remove a permission. Admin always has full access.</p>
+      <div className="ld-table-wrap">
+        <table className="ld-table ld-matrix">
+          <thead>
+            <tr><th>Permission</th>{ROLES.map((r) => <th key={r}>{ROLE_LABEL[r]}</th>)}</tr>
+          </thead>
+          <tbody>
+            {PERMISSIONS.map(([p, label]) => (
+              <tr key={p}>
+                <td><b>{label}</b><code>{p}</code></td>
+                {ROLES.map((r) => (
+                  <td key={r}>
+                    <button type="button" className={`ld-perm ${matrix[r][p] ? 'on' : ''} ${r === 'admin' ? 'locked' : ''}`}
+                      onClick={() => toggle(r, p)} aria-pressed={matrix[r][p]} aria-label={`${label} for ${ROLE_LABEL[r]}`}>
+                      {matrix[r][p] ? '✓' : ''}
+                    </button>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+/* ───────── Admin: departments & programs ───────── */
+function AdminDepts({ depts, setDepts, users, log, setToast }) {
+  const [open, setOpen] = useState('CITE')
+  const [prog, setProg] = useState('')
+  const addProgram = (code) => {
+    const p = prog.trim().toUpperCase()
+    if (!p) return
+    const d = depts.find((x) => x.code === code)
+    if (d.programs.includes(p)) { setToast(`${p} already exists in ${code}`); return }
+    setDepts((ds) => ds.map((x) => (x.code === code ? { ...x, programs: [...x.programs, p] } : x)))
+    log(`Added program ${p} to ${code}`)
+    setProg('')
+  }
+  return (
+    <div className="ld-depts">
+      {depts.map((d) => {
+        const people = users.filter((u) => u.dept === d.code).length
+        const isOpen = open === d.code
+        return (
+          <section key={d.code} className={`ld-dept ${isOpen ? 'open' : ''}`}>
+            <button type="button" className="ld-dept-head" onClick={() => setOpen(isOpen ? null : d.code)} aria-expanded={isOpen}>
+              <span className="ld-dept-code">{d.code}</span>
+              <span className="ld-dept-name">{d.name}</span>
+              <em>{d.programs.length} programs · {people} users</em>
+              <b>{isOpen ? '−' : '+'}</b>
+            </button>
+            {isOpen && (
+              <div className="ld-dept-body">
+                <div className="ld-progs">
+                  {d.programs.map((p) => (
+                    <span key={p} className="ld-prog">
+                      {p}
+                      <button type="button" aria-label={`Remove ${p}`} onClick={() => {
+                        setDepts((ds) => ds.map((x) => (x.code === d.code ? { ...x, programs: x.programs.filter((y) => y !== p) } : x)))
+                        log(`Removed program ${p} from ${d.code}`)
+                      }}>×</button>
+                    </span>
+                  ))}
+                </div>
+                <form className="ld-post" onSubmit={(e) => { e.preventDefault(); addProgram(d.code) }}>
+                  <input value={prog} onChange={(e) => setProg(e.target.value)} placeholder="New program code, e.g. BSCS" aria-label="New program code" />
+                  <button type="submit" className="ld-btn sm">Add program</button>
+                </form>
+              </div>
+            )}
+          </section>
+        )
+      })}
     </div>
   )
 }
@@ -499,7 +860,7 @@ function TakeQuiz({ quizzes, takeId, setTakeId, onSubmit, onGrades }) {
         <div className={`ld-result ${result / maxPoints(quiz) >= 0.75 ? 'pass' : 'fail'}`}>
           <b>{result} / {maxPoints(quiz)}</b>
           <span>{Math.round((result / maxPoints(quiz)) * 100)}% · auto-checked</span>
-          <button type="button" className="ld-btn sm" onClick={onGrades}>See it in the Gradebook</button>
+          <button type="button" className="ld-btn sm" onClick={onGrades}>See it as the instructor →</button>
         </div>
       )}
       {quiz.questions.map((q, i) => {

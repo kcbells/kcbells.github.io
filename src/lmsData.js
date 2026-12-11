@@ -92,6 +92,57 @@ export const seedTodos = () => [
   { id: 3, text: 'Upload Lesson 5 slides', done: true },
 ]
 
+// Demo-only logins. These accounts do NOT exist on the real server.
+export const DEMO_ACCOUNTS = [
+  { id: 'DEMO-ADMIN', password: 'demo1234', role: 'admin', name: 'Demo Admin' },
+  { id: 'DEMO-INSTRUCTOR', password: 'demo1234', role: 'instructor', name: 'Demo Instructor' },
+  { id: 'DEMO-STUDENT', password: 'demo1234', role: 'student', name: 'Demo Student' },
+]
+
+export const DEPARTMENTS = [
+  { code: 'CITE', name: 'College of Information Technology', programs: ['BSIT'] },
+  { code: 'CEA', name: 'College of Engineering and Architecture', programs: ['BSAR', 'BSCE', 'BSCPE', 'BSEE', 'BSME'] },
+  { code: 'CAHS', name: 'College of Allied Health Sciences', programs: ['BSN', 'BSP', 'BSMT', 'BSPsych'] },
+  { code: 'CMA', name: 'College of Management and Accountancy', programs: ['BSA', 'BSMA', 'BSHM', 'BSTM', 'BSBA'] },
+  { code: 'COED', name: 'College of Education', programs: ['BEEd', 'BSEd', 'BSECE'] },
+  { code: 'SCCJ', name: 'School of Criminology and Criminal Justice', programs: ['BSCrim'] },
+]
+
+export const ROLES = ['admin', 'dean', 'program_head', 'instructor', 'student']
+export const ROLE_LABEL = { admin: 'Admin', dean: 'Dean', program_head: 'Program Head', instructor: 'Instructor', student: 'Student' }
+
+export const PERMISSIONS = [
+  ['users.manage', 'Manage users'],
+  ['subjects.view', 'View subjects'],
+  ['lessons.view', 'View lessons'],
+  ['quizzes.create', 'Create quizzes'],
+  ['grades.view', 'View grades'],
+  ['grades.edit', 'Edit grades'],
+  ['reports.view', 'View reports'],
+]
+
+export const seedMatrix = () => ({
+  admin: Object.fromEntries(PERMISSIONS.map(([p]) => [p, true])),
+  dean: { 'users.manage': false, 'subjects.view': true, 'lessons.view': true, 'quizzes.create': false, 'grades.view': true, 'grades.edit': false, 'reports.view': true },
+  program_head: { 'users.manage': false, 'subjects.view': true, 'lessons.view': true, 'quizzes.create': false, 'grades.view': true, 'grades.edit': false, 'reports.view': true },
+  instructor: { 'users.manage': false, 'subjects.view': true, 'lessons.view': true, 'quizzes.create': true, 'grades.view': true, 'grades.edit': true, 'reports.view': false },
+  student: { 'users.manage': false, 'subjects.view': true, 'lessons.view': true, 'quizzes.create': false, 'grades.view': false, 'grades.edit': false, 'reports.view': false },
+})
+
+// Fictional users for the admin panel.
+export const seedUsers = () => [
+  { id: 'DEAN-001', name: 'Maria Santos', role: 'dean', dept: 'CITE', active: true },
+  { id: 'PH-001', name: 'Joel Navarro', role: 'program_head', dept: 'CITE', active: true },
+  { id: 'INS-014', name: 'Paolo Reyes', role: 'instructor', dept: 'CITE', active: true },
+  { id: 'INS-022', name: 'Grace Tan', role: 'instructor', dept: 'CEA', active: true },
+  { id: '2023-00451', name: 'Andrea Lim', role: 'student', dept: 'CITE', active: true },
+  { id: '2023-00452', name: 'Bryan Santos', role: 'student', dept: 'CITE', active: true },
+  { id: '2023-00453', name: 'Carla Uy', role: 'student', dept: 'CITE', active: false },
+  { id: '2023-00460', name: 'Dino Ramos', role: 'student', dept: 'CMA', active: true },
+]
+
+export const IMPORT_BATCH = ['Ella Cruz', 'Franz Go', 'Gab Villanueva', 'Hannah Lopez', 'Ivan Castro']
+
 export const seedAnnouncements = () => [
   { id: 1, text: 'Midterm exam schedule is now posted in the Calendar.', when: 'Yesterday' },
 ]
